@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ตรวจสอบข้อมูลนักเรียน - PGRITTUTOR</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600;700&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<style>
+ body {
+  font-family: 'Sarabun', sans-serif;
+  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+ }
+ header {
+  text-align: center;
+  padding: 40px 0;
+  background: #ffffff;
+  width: 100%;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+ }
+ header img {
+  height: 100px;
+  transition: transform 0.3s ease;
+ }
+ header img:hover {
+  transform: scale(1.05);
+ }
+ header h1 {
+  margin-top: 15px;
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  color: #2b2d42;
+ }
+ .container {
+  max-width: 700px;
+  margin: 50px auto;
+  background: #ffffff;
+  padding: 40px;
+  border-radius: 20px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+  animation: fadeIn 0.5s ease-in-out;
+ }
+ label {
+  display: block;
+  margin-top: 20px;
+  font-weight: 600;
+  color: #2b2d42;
+  font-size: 18px;
+ }
+ input[type="file"] {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #d8d8d8;
+  border-radius: 10px;
+  margin-top: 8px;
+  box-sizing: border-box;
+  font-size: 16px;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+ }
+ input[type="file"]:focus {
+  outline: none;
+  border-color: #bfa248;
+  box-shadow: 0 0 8px rgba(191, 162, 72, 0.3);
+ }
+ .hidden {
+  display: none;
+ }
+ button {
+  margin-top: 30px;
+  width: 100%;
+  padding: 15px;
+  background: linear-gradient(90deg, #bfa248, #d4a017);
+  border: none;
+  border-radius: 10px;
+  color: white;
+  font-size: 18px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.2s ease, background 0.3s ease;
+ }
+ button:hover:not(:disabled) {
+  background: linear-gradient(90deg, #a68c3e, #b58913);
+  transform: translateY(-2px);
+ }
+ button:disabled {
+  background: #ccc;
+  cursor: not-allowed;
+  transform: none;
+ }
+ #resultBox {
+  margin-top: 40px;
+  text-align: center;
+  animation: slideIn 0.5s ease-in-out;
+ }
+ #qrPreview {
+  margin-top: 20px;
+  max-width: 300px;
+  max-height: 300px;
+  display: block;
+  margin: 0 auto;
+  border-radius: 10px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+ }
+ #studentInfo {
+  margin-top: 30px;
+  text-align: left;
+  background: #f8f9fa;
+  padding: 20px;
+  border-radius: 10px;
+  border-left: 4px solid #bfa248;
+ }
+ #studentInfo h3 {
+  color: #2b2d42;
+  margin-top: 0;
+  font-size: 22px;
+  font-weight: 600;
+ }
+ .info-row {
+  display: flex;
+  justify-content: space-between;
+  margin: 10px 0;
+  padding: 8px 0;
+  border-bottom: 1px solid #eee;
+ }
+ .info-label {
+  font-weight: 600;
+  color: #2b2d42;
+ }
+ .info-value {
+  color: #4a5568;
+  text-align: right;
+ }
+ .error-message {
+  color: #d32f2f;
+  font-weight: 600;
+  margin-top: 15px;
+  padding: 12px;
+  background: #ffebee;
+  border-radius: 8px;
+  border-left: 4px solid #d32f2f;
+ }
+ .loading {
+  background: #fff3cd;
+  color: #856404;
+  padding: 12px;
+  border-radius: 8px;
+  margin-top: 15px;
+  text-align: center;
+ }
+ .success-message {
+  color: #2e7d32;
+  font-weight: 600;
+  margin-top: 15px;
+ }
+ @keyframes fadeIn {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+ }
+ @keyframes slideIn {
+  from { opacity: 0; transform: translateX(-20px); }
+  to { opacity: 1; transform: translateX(0); }
+ }
+ @keyframes qrFadeIn {
+  from { opacity: 0; scale: 0.9; }
+  to { opacity: 1; scale: 1; }
+ }
+</style>
+</head>
+<body>
+<header>
+ <img src="https://i.imgur.com/9Y430pD.png" alt="Logo" onload="console.log('Logo loaded')" onerror="console.log('Logo failed to load')" />
+ <h1>PGRITTUTOR ตรวจสอบข้อมูลนักเรียน</h1>
+</header>
+<div class="container">
+ <label>อัพโหลดภาพ QR Code <span style="color: red;">*</span></label>
+ <input id="qrFile" type="file" accept="image/*" />
+ <div id="qrPreview" class="hidden"></div>
+
+ <button id="decodeBtn" disabled>ถอดรหัส QR Code</button>
+ <div id="loadingMessage" class="loading hidden">กำลังถอดรหัส...</div>
+ <div id="errorBox" class="error-message hidden"></div>
+ <div id="resultBox" class="hidden">
+  <p class="success-message">ถอดรหัส QR Code สำเร็จ!</p>
+  <div id="studentInfo">
+   <h3>ข้อมูลนักเรียน</h3>
+   <div id="infoRows"></div>
+  </div>
+ </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  // ตัวแปรสำหรับ DOM elements
+  let elements = {};
+  let isLZStringLoaded = false;
+  let isJSQRLoaded = false;
+
+  // ฟังก์ชันตรวจสอบและกำหนด DOM elements
+  function initElements() {
+    try {
+      elements = {
+        qrFile: document.getElementById("qrFile"),
+        qrPreview: document.getElementById("qrPreview"),
+        decodeBtn: document.getElementById("decodeBtn"),
+        loadingMessage: document.getElementById("loadingMessage"),
+        errorBox: document.getElementById("errorBox"),
+        resultBox: document.getElementById("resultBox"),
+        infoRows: document.getElementById("infoRows")
+      };
+
+      for (let key in elements) {
+        if (!elements[key]) {
+          throw new Error(`Element with id "${key}" not found`);
+        }
+      }
+      console.log('All DOM elements initialized successfully');
+    } catch (error) {
+      console.error('Error initializing elements:', error);
+      showError('เกิดข้อผิดพลาดในการโหลดหน้าเว็บ กรุณารีเฟรชหน้าใหม่');
+    }
+  }
+
+  // ฟังก์ชันแสดงข้อผิดพลาด
+  function showError(message) {
+    const errorBox = elements.errorBox;
+    errorBox.textContent = message;
+    errorBox.classList.remove('hidden');
+    if (elements.loadingMessage) elements.loadingMessage.classList.add('hidden');
+    if (elements.resultBox) elements.resultBox.classList.add('hidden');
+    if (elements.decodeBtn) elements.decodeBtn.disabled = true;
+  }
+
+  // ฟังก์ชันซ่อนข้อผิดพลาด
+  function hideError() {
+    if (elements.errorBox) elements.errorBox.classList.add('hidden');
+  }
+
+  // ฟังก์ชันแสดง loading
+  function showLoading() {
+    if (elements.loadingMessage) elements.loadingMessage.classList.remove('hidden');
+    hideError();
+    if (elements.resultBox) elements.resultBox.classList.add('hidden');
+  }
+
+  // ฟังก์ชันซ่อน loading
+  function hideLoading() {
+    if (elements.loadingMessage) elements.loadingMessage.classList.add('hidden');
+  }
+
+  // ตรวจสอบ LZString library
+  function checkLZStringLibrary() {
+    return new Promise((resolve, reject) => {
+      if (typeof LZString !== 'undefined') {
+        console.log('LZString library already loaded');
+        isLZStringLoaded = true;
+        resolve();
+        return;
+      }
+
+      const checkInterval = setInterval(() => {
+        if (typeof LZString !== 'undefined') {
+          clearInterval(checkInterval);
+          isLZStringLoaded = true;
+          console.log('LZString library loaded successfully');
+          resolve();
+        }
+      }, 100);
+    });
+  }
+
+  // ตรวจสอบ jsQR library
+  function checkJSQRLibrary() {
+    return new Promise((resolve, reject) => {
+      if (typeof jsQR !== 'undefined') {
+        console.log('jsQR library already loaded');
+        isJSQRLoaded = true;
+        resolve();
+        return;
+      }
+
+      const checkInterval = setInterval(() => {
+        if (typeof jsQR !== 'undefined') {
+          clearInterval(checkInterval);
+          isJSQRLoaded = true;
+          console.log('jsQR library loaded successfully');
+          resolve();
+        }
+      }, 100);
+    });
+  }
+
+  // แมพ class code กลับเป็นชื่อ
+  function getClassName(classCode) {
+    const classMap = {
+      m4: 'คณิต ม.4',
+      m5: 'คณิต ม.5',
+      m6: 'คณิต ม.6 (ปิดทดลองเรียน)',
+      alevel: 'A-Level คณิตศาสตร์ประยุกต์ 1'
+    };
+    return classMap[classCode] || classCode;
+  }
+
+  // แมพ schedule กลับเป็น text
+  function getScheduleText(schedule) {
+    const dayNames = ['วันอาทิตย์', 'วันจันทร์', 'วันอังคาร', 'วันพุธ', 'วันพฤหัสบดี', 'วันศุกร์', 'วันเสาร์'];
+    const dayName = dayNames[schedule.day] || 'ไม่ทราบ';
+    return `${dayName} ${schedule.text}`;
+  }
+
+  // Event listeners
+  function initEventListeners() {
+    if (!elements.qrFile) return;
+
+    elements.qrFile.addEventListener("change", handleFileSelect);
+
+    if (elements.decodeBtn) {
+      elements.decodeBtn.addEventListener("click", handleDecodeClick);
+    }
+  }
+
+  function handleFileSelect(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const img = new Image();
+      img.onload = function() {
+        elements.qrPreview.src = e.target.result;
+        elements.qrPreview.classList.remove('hidden');
+        elements.decodeBtn.disabled = false;
+        elements.decodeBtn.textContent = 'ถอดรหัส QR Code';
+        hideError();
+        if (elements.resultBox) elements.resultBox.classList.add('hidden');
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function handleDecodeClick() {
+    try {
+      if (!isLZStringLoaded || !isJSQRLoaded) {
+        showError('ระบบถอดรหัสยังไม่พร้อม กรุณารอสักครู่');
+        return;
+      }
+
+      if (!elements.qrPreview.src) {
+        showError('กรุณาอัพโหลดภาพ QR Code ก่อน');
+        return;
+      }
+
+      showLoading();
+
+      // สร้าง canvas เพื่อ detect QR
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      const img = new Image();
+      img.onload = function() {
+        canvas.width = img.width;
+        canvas.height = img.height;
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const code = jsQR(imageData.data, imageData.width, imageData.height);
+
+        if (code) {
+          console.log('QR Code detected:', code.data);
+          try {
+            // Decompress data
+            const decompressed = LZString.decompressFromBase64(code.data);
+            if (!decompressed) {
+              throw new Error('ไม่สามารถถอดรหัสข้อมูลได้');
+            }
+            const data = JSON.parse(decompressed);
+            console.log('Decoded data:', data);
+
+            // แสดงข้อมูล
+            displayStudentInfo(data);
+            hideLoading();
+          } catch (decompressError) {
+            console.error('Decompress error:', decompressError);
+            showError('ไม่สามารถถอดรหัสข้อมูลได้: ' + decompressError.message);
+          }
+        } else {
+          showError('ไม่พบ QR Code ในภาพ กรุณาอัพโหลดภาพที่ชัดเจน');
+        }
+      };
+      img.src = elements.qrPreview.src;
+    } catch (error) {
+      console.error('Error in handleDecodeClick:', error);
+      showError('เกิดข้อผิดพลาดในการถอดรหัส: ' + error.message);
+    }
+  }
+
+  function displayStudentInfo(data) {
+    const className = getClassName(data.class);
+    const scheduleText = getScheduleText(data.schedule);
+
+    const infoRows = elements.infoRows;
+    infoRows.innerHTML = `
+      <div class="info-row">
+        <span class="info-label">ชื่อเล่น:</span>
+        <span class="info-value">${data.nick || 'ไม่ระบุ'}</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">ชื่อจริง:</span>
+        <span class="info-value">${data.fname || 'ไม่ระบุ'}</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">นามสกุล:</span>
+        <span class="info-value">${data.lname || 'ไม่ระบุ'}</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">โรงเรียน:</span>
+        <span class="info-value">${data.school || 'ไม่ระบุ'}</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">คลาส:</span>
+        <span class="info-value">${className}</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">ตารางเรียน:</span>
+        <span class="info-value">${scheduleText}</span>
+      </div>
+    `;
+
+    if (elements.resultBox) elements.resultBox.classList.remove('hidden');
+  }
+
+  function initApp() {
+    try {
+      console.log('Initializing app...');
+      initElements();
+
+      if (!elements) {
+        showError('ไม่สามารถโหลดส่วนประกอบของหน้าเว็บได้');
+        return;
+      }
+
+      Promise.all([checkLZStringLibrary(), checkJSQRLibrary()])
+        .then(() => {
+          console.log('Libraries ready');
+          initEventListeners();
+          if (elements.decodeBtn) {
+            elements.decodeBtn.disabled = true;
+            elements.decodeBtn.textContent = 'เลือกไฟล์ QR Code ก่อน';
+          }
+        })
+        .catch((error) => {
+          console.error('Library error:', error);
+          showError('ไม่สามารถโหลดระบบถอดรหัสได้ กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ตและลองใหม่');
+          if (elements.decodeBtn) {
+            elements.decodeBtn.disabled = true;
+          }
+        });
+
+    } catch (error) {
+      console.error('App initialization error:', error);
+      showError('เกิดข้อผิดพลาดร้ายแรงในการเริ่มต้นระบบ');
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initApp);
+  } else {
+    initApp();
+  }
+
+  window.addEventListener('error', function(e) {
+    console.error('Global error:', e.error);
+    if (!e.error.message.includes('LZString') && !e.error.message.includes('jsQR')) {
+      showError('เกิดข้อผิดพลาดในระบบ: ' + (e.error.message || 'ไม่ทราบสาเหตุ'));
+    }
+  });
+
+})();
+</script>
+
+<!-- Fallback for LZ-String -->
+<script>
+if (typeof LZString === 'undefined') {
+  console.log('Loading fallback LZString library...');
+  const fallbackLZScript = document.createElement('script');
+  fallbackLZScript.src = 'https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.4.4/lz-string.min.js';
+  fallbackLZScript.onerror = function() {
+    console.error('All LZString libraries failed to load');
+  };
+  document.head.appendChild(fallbackLZScript);
+}
+</script>
+
+<!-- Fallback for jsQR -->
+<script>
+if (typeof jsQR === 'undefined') {
+  console.log('Loading fallback jsQR library...');
+  const fallbackJSQRScript = document.createElement('script');
+  fallbackJSQRScript.src = 'https://cdnjs.cloudflare.com/ajax/libs/jsqr/1.4.0/jsQR.min.js';
+  fallbackJSQRScript.onerror = function() {
+    console.error('All jsQR libraries failed to load');
+  };
+  document.head.appendChild(fallbackJSQRScript);
+}
+</script>
+
+</body>
+</html>
